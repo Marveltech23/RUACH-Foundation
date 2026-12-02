@@ -14,7 +14,7 @@ window.RUACH_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_ne9NbztuALA5l00ATGr9BQ_rgYtuqDA',
   STORAGE_BUCKET: 'ruach-media',
   ADMIN_INVITE_CODE: 'RUACH-ADMIN-2026', // Change this or disable public signups in Supabase after creating your admin account
-  PAYSTACK_PUBLIC_KEY: '', // e.g. 'pk_test_xxxxxxxxxxxxxxxxxxxxxxxx'
+  PAYSTACK_PUBLIC_KEY: 'pk_test_7f675a10f7df4e1f70e3707171d10fc9b78cc94f', // Paystack Public Key (never place Secret Key in frontend code)
   BANK_TRANSFER_DETAILS: {
     bankName: 'RUACH Foundation Official Account',
     accountName: 'RUACH Foundation for Capacity Building',

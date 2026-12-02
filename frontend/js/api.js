@@ -408,8 +408,8 @@ function wireDonationForm() {
       alertBox.innerHTML = `<p style="color:#e07a72;font-size:.82rem;margin-bottom:14px">Please select or enter a valid donation amount (minimum ₦100).</p>`;
       return;
     }
-    if (!fullName || !email) {
-      alertBox.innerHTML = `<p style="color:#e07a72;font-size:.82rem;margin-bottom:14px">Please enter your full name and email address.</p>`;
+    if (!fullName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alertBox.innerHTML = `<p style="color:#e07a72;font-size:.82rem;margin-bottom:14px">Please enter your full name and a valid email address.</p>`;
       return;
     }
     alertBox.innerHTML = '';
@@ -431,25 +431,27 @@ function wireDonationForm() {
             { display_name: 'Giving Type', variable_name: 'donation_type', value: donationType }
           ]
         },
-        callback: async function (response) {
-          try {
-            await saveDonationToSupabase({
-              full_name: fullName,
-              email: email,
-              donation_type: donationType,
-              amount: amount,
-              currency: 'NGN',
-              payment_method: 'paystack',
-              payment_reference: response.reference,
-              status: 'completed'
-            });
-            alertBox.innerHTML = `<p style="color:var(--gold-light);font-size:.84rem;margin-bottom:14px">✓ Thank you, ${escHtml(fullName)}! Your ${escHtml(fmtNaira(amount))} gift was received (Ref: ${escHtml(response.reference)}).</p>`;
-            document.getElementById('donateFullName').value = '';
-            document.getElementById('donateEmail').value = '';
-            if (customInput) customInput.value = '';
-          } catch (err) {
-            alertBox.innerHTML = `<p style="color:var(--gold-light);font-size:.84rem;margin-bottom:14px">✓ Payment succeeded (Ref: ${escHtml(response.reference)}), but logging failed: ${escHtml(err.message)}</p>`;
-          }
+        callback: function (response) {
+          (async () => {
+            try {
+              await saveDonationToSupabase({
+                full_name: fullName,
+                email: email,
+                donation_type: donationType,
+                amount: amount,
+                currency: 'NGN',
+                payment_method: 'paystack',
+                payment_reference: response.reference,
+                status: 'completed'
+              });
+              alertBox.innerHTML = `<p style="color:var(--gold-light);font-size:.84rem;margin-bottom:14px">✓ Thank you, ${escHtml(fullName)}! Your ${escHtml(fmtNaira(amount))} gift was received (Ref: ${escHtml(response.reference)}).</p>`;
+              document.getElementById('donateFullName').value = '';
+              document.getElementById('donateEmail').value = '';
+              if (customInput) customInput.value = '';
+            } catch (err) {
+              alertBox.innerHTML = `<p style="color:var(--gold-light);font-size:.84rem;margin-bottom:14px">✓ Payment succeeded (Ref: ${escHtml(response.reference)}), but logging failed: ${escHtml(err.message)}</p>`;
+            }
+          })();
         },
         onClose: function () {
           alertBox.innerHTML = `<p style="color:rgba(255,255,255,.65);font-size:.82rem;margin-bottom:14px">Payment window closed. You can try again anytime.</p>`;
