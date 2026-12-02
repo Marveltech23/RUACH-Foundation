@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Events &amp; Registrations — RUACH Admin</title>
+<link rel="icon" type="image/png" href="../images/logoAsset%203.png">
+<link rel="apple-touch-icon" href="../images/logoAsset%203.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -52,12 +54,17 @@
             <input type="text" id="eventVenue" required placeholder="e.g. Transcorp Hilton, Abuja, FCT">
           </div>
           <div class="field">
-            <label for="eventFile">Upload Event Banner</label>
-            <input type="file" id="eventFile" accept="image/*">
+            <label for="eventFile">Upload Event Banner (Up to 10 MB)</label>
+            <input type="file" id="eventFile" accept="image/*,.heic,.heif">
+            <span class="field-hint">JPG, PNG, WebP &amp; iPhone HEIC supported (auto-optimized).</span>
           </div>
           <div class="field">
             <label for="eventBannerUrl">Or Banner Image URL</label>
             <input type="url" id="eventBannerUrl" placeholder="https://...">
+          </div>
+          <div class="field form-full" id="eventPreviewWrap" style="display:none">
+            <label>Current / Selected Banner Preview</label>
+            <img id="eventPreviewImg" src="" alt="Banner preview" style="max-height:180px;width:auto;max-width:100%;border-radius:4px;border:1px solid rgba(11,61,46,.15);object-fit:cover">
           </div>
           <div class="field form-full">
             <label for="eventDesc">Description (optional)</label>
@@ -126,6 +133,26 @@ let allRegs = [];
 let currentModalRegs = [];
 let currentModalEventName = '';
 
+function updateEventPreview(src) {
+  const wrap = document.getElementById('eventPreviewWrap');
+  const img = document.getElementById('eventPreviewImg');
+  if (src) {
+    img.src = src;
+    wrap.style.display = 'flex';
+  } else {
+    img.src = '';
+    wrap.style.display = 'none';
+  }
+}
+
+document.getElementById('eventFile').addEventListener('change', function() {
+  const file = this.files[0];
+  if (file) updateEventPreview(URL.createObjectURL(file));
+});
+document.getElementById('eventBannerUrl').addEventListener('input', function() {
+  if (!document.getElementById('eventFile').files[0]) updateEventPreview(this.value.trim());
+});
+
 function resetEventForm() {
   document.getElementById('eventForm').reset();
   document.getElementById('eventId').value = '';
@@ -134,6 +161,7 @@ function resetEventForm() {
   document.getElementById('eventFormHeading').textContent = 'Create New Event';
   document.getElementById('eventSubmitBtn').textContent = 'Save Event';
   document.getElementById('cancelEventEditBtn').style.display = 'none';
+  updateEventPreview('');
 }
 
 function editEvent(id) {
@@ -152,6 +180,7 @@ function editEvent(id) {
   document.getElementById('eventFormHeading').textContent = 'Edit Event';
   document.getElementById('eventSubmitBtn').textContent = 'Update Event';
   document.getElementById('cancelEventEditBtn').style.display = 'inline-flex';
+  updateEventPreview(e.banner_url || '');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

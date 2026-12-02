@@ -82,6 +82,68 @@ create table if not exists public.inquiries (
   created_at timestamptz not null default now()
 );
 
+-- Ensure all expected columns exist even if tables were previously created with an older schema
+alter table public.gallery
+  add column if not exists title text,
+  add column if not exists category text default 'events',
+  add column if not exists image_url text,
+  add column if not exists created_at timestamptz default now();
+
+alter table public.blogs
+  add column if not exists title text,
+  add column if not exists slug text,
+  add column if not exists category text default 'Leadership',
+  add column if not exists author text default 'RUACH Editorial',
+  add column if not exists excerpt text,
+  add column if not exists content text,
+  add column if not exists featured_image_url text,
+  add column if not exists published boolean not null default false,
+  add column if not exists published_at timestamptz default now(),
+  add column if not exists created_at timestamptz default now(),
+  add column if not exists updated_at timestamptz default now();
+
+alter table public.events
+  add column if not exists title text,
+  add column if not exists description text,
+  add column if not exists event_date date,
+  add column if not exists start_time text,
+  add column if not exists end_time text,
+  add column if not exists venue text,
+  add column if not exists banner_url text,
+  add column if not exists registration_open boolean not null default true,
+  add column if not exists published boolean not null default true,
+  add column if not exists created_at timestamptz default now();
+
+alter table public.event_registrations
+  add column if not exists event_id bigint,
+  add column if not exists event_title text,
+  add column if not exists full_name text,
+  add column if not exists email text,
+  add column if not exists phone text,
+  add column if not exists organization text,
+  add column if not exists created_at timestamptz default now();
+
+alter table public.donations
+  add column if not exists full_name text,
+  add column if not exists email text,
+  add column if not exists donation_type text default 'One-Time Gift',
+  add column if not exists amount numeric(12, 2),
+  add column if not exists currency text default 'NGN',
+  add column if not exists payment_method text default 'paystack',
+  add column if not exists payment_reference text,
+  add column if not exists status text default 'completed',
+  add column if not exists created_at timestamptz default now();
+
+alter table public.inquiries
+  add column if not exists type text default 'contact',
+  add column if not exists full_name text,
+  add column if not exists email text,
+  add column if not exists organization text,
+  add column if not exists subject text,
+  add column if not exists message text,
+  add column if not exists is_read boolean not null default false,
+  add column if not exists created_at timestamptz default now();
+
 -- ── INDEXES ───────────────────────────────────────────────────────────────────
 create index if not exists idx_blogs_slug on public.blogs (slug);
 create index if not exists idx_blogs_published on public.blogs (published, published_at desc);
@@ -89,6 +151,25 @@ create index if not exists idx_events_published on public.events (published, eve
 create index if not exists idx_event_regs_event on public.event_registrations (event_id, created_at desc);
 create index if not exists idx_donations_created on public.donations (created_at desc);
 create index if not exists idx_inquiries_created on public.inquiries (created_at desc);
+
+-- ── ROLE PRIVILEGES (required for anon & authenticated access with RLS) ──────
+grant usage on schema public to anon, authenticated;
+
+-- Public (anon) table permissions
+grant select on table public.gallery, public.blogs, public.events to anon;
+grant insert on table public.event_registrations, public.donations, public.inquiries to anon;
+grant usage, select on all sequences in schema public to anon;
+
+-- Authenticated Admin table permissions
+grant select, insert, update, delete on table
+  public.gallery,
+  public.blogs,
+  public.events,
+  public.event_registrations,
+  public.donations,
+  public.inquiries
+to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 
 -- ── ROW LEVEL SECURITY (RLS) ──────────────────────────────────────────────────
 alter table public.gallery enable row level security;
@@ -150,9 +231,9 @@ create policy "Admins manage inquiries" on public.inquiries
   for all to authenticated using (true) with check (true);
 
 -- ── STORAGE BUCKET FOR IMAGES (gallery, blog covers, event banners) ──────────
-insert into storage.buckets (id, name, public)
-values ('ruach-media', 'ruach-media', true)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('ruach-media', 'ruach-media', true, 10485760)
+on conflict (id) do update set public = true, file_size_limit = 10485760;
 
 drop policy if exists "Public can view ruach-media" on storage.objects;
 create policy "Public can view ruach-media" on storage.objects

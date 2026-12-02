@@ -117,16 +117,103 @@ async function signOutAdmin() {
   window.location.href = 'login.html';
 }
 
-/* Upload an image file to Supabase Storage bucket `ruach-media` */
+const MAX_UPLOAD_MB = 10;
+const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+
+function loadHeic2Any() {
+  if (window.heic2any) return Promise.resolve(window.heic2any);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+    s.onload = () => resolve(window.heic2any);
+    s.onerror = () => reject(new Error('Could not load HEIC converter. Please convert the photo to JPG/PNG and try again.'));
+    document.head.appendChild(s);
+  });
+}
+
+function optimizeImageBlob(blob, maxDim = 2000, quality = 0.86) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width <= maxDim && height <= maxDim && blob.size <= 2.5 * 1024 * 1024) {
+        resolve(blob);
+        return;
+      }
+      if (width > height && width > maxDim) {
+        height = Math.round((height * maxDim) / width);
+        width = maxDim;
+      } else if (height > maxDim) {
+        width = Math.round((width * maxDim) / height);
+        height = maxDim;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((out) => resolve(out || blob), 'image/jpeg', quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(blob);
+    };
+    img.src = url;
+  });
+}
+
+async function prepareImageForUpload(file) {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    const mb = (file.size / (1024 * 1024)).toFixed(1);
+    throw new Error(`Image is ${mb} MB. Maximum allowed size is ${MAX_UPLOAD_MB} MB.`);
+  }
+
+  let uploadBlob = file;
+  let fileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const isHeic = /\.(heic|heif)$/i.test(file.name) || /heic|heif/i.test(file.type || '');
+
+  if (isHeic) {
+    showToast('Converting iPhone HEIC image to JPG for browser compatibility…');
+    const heic2any = await loadHeic2Any();
+    const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.88 });
+    uploadBlob = Array.isArray(converted) ? converted[0] : converted;
+    fileName = fileName.replace(/\.(heic|heif)$/i, '.jpg');
+  }
+
+  const isOptimizable = !/gif|svg/i.test(uploadBlob.type || '');
+  if (isOptimizable && (uploadBlob.size > 2.5 * 1024 * 1024 || isHeic)) {
+    const optimized = await optimizeImageBlob(uploadBlob);
+    if (optimized && optimized.size > 0) {
+      uploadBlob = optimized;
+      if (!/\.(jpg|jpeg)$/i.test(fileName) && uploadBlob.type === 'image/jpeg') {
+        fileName = fileName.replace(/\.[^.]+$/, '') + '.jpg';
+      }
+    }
+  }
+
+  return {
+    blob: uploadBlob,
+    fileName,
+    contentType: uploadBlob.type || 'image/jpeg'
+  };
+}
+
+/* Upload an image file (up to 10MB, auto-converts HEIC → JPG & optimizes large photos) */
 async function uploadMediaFile(sb, file, folder = 'uploads') {
   if (!file) return null;
   const bucket = (window.RUACH_CONFIG && window.RUACH_CONFIG.STORAGE_BUCKET) || 'ruach-media';
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const filePath = `${folder}/${Date.now()}-${safeName}`;
+  const prepared = await prepareImageForUpload(file);
+  const filePath = `${folder}/${Date.now()}-${prepared.fileName}`;
 
   const { error: uploadErr } = await sb.storage
     .from(bucket)
-    .upload(filePath, file, { cacheControl: '3600', upsert: false });
+    .upload(filePath, prepared.blob, {
+      cacheControl: '3600',
+      contentType: prepared.contentType,
+      upsert: false
+    });
 
   if (uploadErr) throw uploadErr;
 

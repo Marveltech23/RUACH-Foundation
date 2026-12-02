@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gallery Manager — RUACH Admin</title>
+<link rel="icon" type="image/png" href="../images/logoAsset%203.png">
+<link rel="apple-touch-icon" href="../images/logoAsset%203.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -45,9 +47,9 @@
             </select>
           </div>
           <div class="field">
-            <label for="galFile">Upload Image File (Supabase Storage)</label>
-            <input type="file" id="galFile" accept="image/*">
-            <span class="field-hint">Uploads directly to your <code>ruach-media</code> bucket.</span>
+            <label for="galFile">Upload Image File (Up to 10 MB)</label>
+            <input type="file" id="galFile" accept="image/*,.heic,.heif">
+            <span class="field-hint">Supports JPG, PNG, WebP &amp; iPhone HEIC (up to 10 MB — HEIC is auto-converted to JPG).</span>
           </div>
           <div class="field">
             <label for="galUrl">Or Paste Image URL</label>
@@ -100,8 +102,9 @@ function renderList() {
   }
   grid.innerHTML = items.map(img => `
     <div class="admin-gallery-card">
-      <div class="admin-gallery-thumb">
-        <img src="${escHtml(img.image_url)}" alt="${escHtml(img.title)}" loading="lazy">
+      <div class="admin-gallery-thumb" style="position:relative;display:flex;align-items:center;justify-content:center">
+        <img src="${escHtml(img.image_url)}" alt="${escHtml(img.title)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <div style="display:none;padding:14px;text-align:center;color:var(--gold-light);font-size:11px;line-height:1.5">Format not supported in this browser (e.g. old .HEIC). Delete &amp; re-upload to auto-convert to JPG.</div>
       </div>
       <div class="admin-gallery-info">
         <div class="admin-gallery-title">${escHtml(img.title)}</div>

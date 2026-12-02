@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Blog Manager — RUACH Admin</title>
+<link rel="icon" type="image/png" href="../images/logoAsset%203.png">
+<link rel="apple-touch-icon" href="../images/logoAsset%203.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -55,12 +57,17 @@
             <input type="text" id="blogAuthor" value="RUACH Editorial" placeholder="e.g. Mrs. Nnasha Michael-Ihunde">
           </div>
           <div class="field">
-            <label for="blogFile">Upload Cover Image</label>
-            <input type="file" id="blogFile" accept="image/*">
+            <label for="blogFile">Upload Cover Image (Up to 10 MB)</label>
+            <input type="file" id="blogFile" accept="image/*,.heic,.heif">
+            <span class="field-hint">JPG, PNG, WebP &amp; iPhone HEIC supported (auto-optimized).</span>
           </div>
           <div class="field">
             <label for="blogImageUrl">Or Cover Image URL</label>
             <input type="url" id="blogImageUrl" placeholder="https://...">
+          </div>
+          <div class="field form-full" id="blogPreviewWrap" style="display:none">
+            <label>Current / Selected Cover Preview</label>
+            <img id="blogPreviewImg" src="" alt="Cover preview" style="max-height:180px;width:auto;max-width:100%;border-radius:4px;border:1px solid rgba(11,61,46,.15);object-fit:cover">
           </div>
           <div class="field form-full">
             <label for="blogExcerpt">Short Excerpt (shown on cards)</label>
@@ -112,6 +119,26 @@ document.getElementById('blogTitle').addEventListener('input', function() {
   }
 });
 
+function updateBlogPreview(src) {
+  const wrap = document.getElementById('blogPreviewWrap');
+  const img = document.getElementById('blogPreviewImg');
+  if (src) {
+    img.src = src;
+    wrap.style.display = 'flex';
+  } else {
+    img.src = '';
+    wrap.style.display = 'none';
+  }
+}
+
+document.getElementById('blogFile').addEventListener('change', function() {
+  const file = this.files[0];
+  if (file) updateBlogPreview(URL.createObjectURL(file));
+});
+document.getElementById('blogImageUrl').addEventListener('input', function() {
+  if (!document.getElementById('blogFile').files[0]) updateBlogPreview(this.value.trim());
+});
+
 function resetForm() {
   document.getElementById('blogForm').reset();
   document.getElementById('blogId').value = '';
@@ -120,6 +147,7 @@ function resetForm() {
   document.getElementById('blogFormHeading').textContent = 'Create New Article';
   document.getElementById('blogSubmitBtn').textContent = 'Save Article';
   document.getElementById('cancelEditBtn').style.display = 'none';
+  updateBlogPreview('');
 }
 
 function editBlog(id) {
@@ -137,6 +165,7 @@ function editBlog(id) {
   document.getElementById('blogFormHeading').textContent = 'Edit Article';
   document.getElementById('blogSubmitBtn').textContent = 'Update Article';
   document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+  updateBlogPreview(post.featured_image_url || '');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
